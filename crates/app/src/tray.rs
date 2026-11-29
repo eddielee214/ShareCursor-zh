@@ -23,7 +23,12 @@ use crate::config::Config;
 /// Messages pumped into the tao event loop.
 enum UserEvent {
     Menu(MenuEvent),
+    /// 后台配对线程更新菜单第一行的状态文字
+    Status(String),
 }
+
+/// 同一时间只允许一个配对线程 避免重复点开始时抢同一个端口
+static PAIRING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Launch the tray/menu-bar app. Blocks running the event loop.
 pub fn run() -> anyhow::Result<()> {
@@ -33,6 +38,7 @@ pub fn run() -> anyhow::Result<()> {
 
     // Forward menu events into the loop so it wakes without busy-polling.
     let proxy = event_loop.create_proxy();
+    let status_proxy = event_loop.create_proxy();
     MenuEvent::set_event_handler(Some(move |event| {
         let _ = proxy.send_event(UserEvent::Menu(event));
     }));
@@ -61,8 +67,11 @@ pub fn run() -> anyhow::Result<()> {
     // Start every login. Without a role, wait for a menu choice.
     // One button, one behaviour: auto-pair (role in the config only decides who
     // listens; control is symmetric either way). Starts immediately on launch.
-    item_status.set_text("ShareCursor  正在配对");
-    spawn_pair();
+    // 第一次运行还没有配置 自动打开设置窗口 保存后配对线程会自动开始
+    if !config_path.exists() {
+        open_settings(&config_path);
+    }
+    spawn_pair(status_proxy.clone(), config_path.clone());
 
     // The tray icon must be created after the loop starts on macOS, so we build
     // it lazily on the first `Init` event and keep it alive here (RAII).
@@ -88,12 +97,14 @@ pub fn run() -> anyhow::Result<()> {
                     }
                 }
             }
+            Event::UserEvent(UserEvent::Status(text)) => {
+                item_status.set_text(text);
+            }
             Event::UserEvent(UserEvent::Menu(ev)) => {
                 if ev.id == id_quit {
                     *control_flow = ControlFlow::Exit;
                 } else if ev.id == id_start {
-                    item_status.set_text("ShareCursor  正在配对");
-                    spawn_pair();
+                    spawn_pair(status_proxy.clone(), config_path.clone());
                 } else if ev.id == id_settings {
                     open_settings(&config_path);
                 }
@@ -118,11 +129,30 @@ fn build_event_loop() -> tao::event_loop::EventLoop<UserEvent> {
 }
 
 /// Zero-config auto-pairing in the background (find the peer + connect).
-fn spawn_pair() {
-    std::thread::spawn(|| {
+/// 还没有配置文件时先等用户在设置窗口里保存 再开始配对
+fn spawn_pair(proxy: tao::event_loop::EventLoopProxy<UserEvent>, config_path: PathBuf) {
+    use std::sync::atomic::Ordering;
+    if PAIRING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    std::thread::spawn(move || {
+        let status = |text: &str| {
+            let _ = proxy.send_event(UserEvent::Status(format!("ShareCursor  {text}")));
+        };
+        if !config_path.exists() {
+            status("请先在设置里填写配对码并保存");
+            while !config_path.exists() {
+                std::thread::sleep(std::time::Duration::from_secs(1));
+            }
+            // 等设置窗口把文件写完
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        }
+        status("正在配对");
         if let Err(e) = crate::run::pair() {
             eprintln!("pairing error: {e}");
+            status("配对出错  点开始重试");
         }
+        PAIRING.store(false, Ordering::SeqCst);
     });
 }
 

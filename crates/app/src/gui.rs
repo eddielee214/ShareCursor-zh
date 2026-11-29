@@ -294,7 +294,7 @@ impl SettingsApp {
                     .iter()
                     .map(|m| m.name.clone())
                     .find(|n| n != &this)
-                    .unwrap_or_else(|| "windows".into());
+                    .unwrap_or_else(|| default_names().1.into());
                 let side = c
                     .machine(&this)
                     .map(|m| {
@@ -327,8 +327,8 @@ impl SettingsApp {
                 )
             }
             None => (
-                "mac".into(),
-                "windows".into(),
+                default_names().0.into(),
+                default_names().1.into(),
                 Side::Right,
                 (1920, 1080),
                 generate_code(),
@@ -627,6 +627,15 @@ impl SettingsApp {
             other_res.y as u32,
             egui::Color32::WHITE,
         );
+    }
+}
+
+/// 新配置的默认名称 按当前系统决定本机叫 windows 还是 mac
+fn default_names() -> (&'static str, &'static str) {
+    if cfg!(target_os = "windows") {
+        ("windows", "mac")
+    } else {
+        ("mac", "windows")
     }
 }
 

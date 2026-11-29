@@ -203,7 +203,7 @@ fn load_config() -> anyhow::Result<Config> {
     let path = Config::default_path();
     if !path.exists() {
         anyhow::bail!(
-            "no config at {} — run `sharecursor init-config` and edit the PSK + layout first",
+            "没有找到配置文件 {}  请先打开 设置和显示器排列 填写配对码并保存",
             path.display()
         );
     }
