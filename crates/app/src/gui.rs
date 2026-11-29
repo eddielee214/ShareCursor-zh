@@ -410,49 +410,62 @@ impl eframe::App for SettingsApp {
             ui.heading("ShareCursor 设置");
             ui.add_space(6.0);
 
-            egui::Grid::new("fields").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
-                ui.label("配对码");
-                ui.horizontal(|ui| {
+            egui::Grid::new("fields")
+                .num_columns(2)
+                .spacing([12.0, 8.0])
+                .show(ui, |ui| {
+                    ui.label("配对码");
+                    ui.horizontal(|ui| {
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.psk)
+                                .password(!self.show_psk)
+                                .desired_width(220.0),
+                        );
+                        let eye = if self.show_psk {
+                            "\u{1F441} 隐藏"
+                        } else {
+                            "\u{1F441} 显示"
+                        };
+                        if ui.button(eye).clicked() {
+                            self.show_psk = !self.show_psk;
+                        }
+                        if ui.button("\u{21BB} 重新生成").clicked() {
+                            self.psk = generate_code();
+                        }
+                    });
+                    ui.end_row();
+                    ui.label("端口");
+                    ui.add(egui::TextEdit::singleline(&mut self.port).desired_width(100.0));
+                    ui.end_row();
+                    ui.label("本机名称");
+                    ui.text_edit_singleline(&mut self.this_name);
+                    ui.end_row();
+                    ui.label("对方电脑名称");
+                    ui.text_edit_singleline(&mut self.other_name);
+                    ui.end_row();
+                    ui.label("服务端地址  仅客户端填写");
                     ui.add(
-                        egui::TextEdit::singleline(&mut self.psk)
-                            .password(!self.show_psk)
-                            .desired_width(220.0),
+                        egui::TextEdit::singleline(&mut self.server_host)
+                            .hint_text("留空则自动发现"),
                     );
-                    let eye = if self.show_psk { "\u{1F441} 隐藏" } else { "\u{1F441} 显示" };
-                    if ui.button(eye).clicked() {
-                        self.show_psk = !self.show_psk;
-                    }
-                    if ui.button("\u{21BB} 重新生成").clicked() {
-                        self.psk = generate_code();
-                    }
+                    ui.end_row();
+                    // Resolutions are never typed by hand: this machine is detected
+                    // live, and the other machine reports its size on connect (like
+                    // Deskflow's DINF). Shown read-only so they can't drift.
+                    ui.label("本机屏幕");
+                    ui.label(format!(
+                        "{} × {}  自动检测",
+                        self.this_res.0, self.this_res.1
+                    ));
+                    ui.end_row();
+                    ui.label("对方屏幕");
+                    ui.label(format!(
+                        "{} × {}  连接后由对方上报",
+                        self.other_w.trim(),
+                        self.other_h.trim()
+                    ));
+                    ui.end_row();
                 });
-                ui.end_row();
-                ui.label("端口");
-                ui.add(egui::TextEdit::singleline(&mut self.port).desired_width(100.0));
-                ui.end_row();
-                ui.label("本机名称");
-                ui.text_edit_singleline(&mut self.this_name);
-                ui.end_row();
-                ui.label("对方电脑名称");
-                ui.text_edit_singleline(&mut self.other_name);
-                ui.end_row();
-                ui.label("服务端地址  仅客户端填写");
-                ui.add(egui::TextEdit::singleline(&mut self.server_host).hint_text("留空则自动发现"));
-                ui.end_row();
-                // Resolutions are never typed by hand: this machine is detected
-                // live, and the other machine reports its size on connect (like
-                // Deskflow's DINF). Shown read-only so they can't drift.
-                ui.label("本机屏幕");
-                ui.label(format!("{} × {}  自动检测", self.this_res.0, self.this_res.1));
-                ui.end_row();
-                ui.label("对方屏幕");
-                ui.label(format!(
-                    "{} × {}  连接后由对方上报",
-                    self.other_w.trim(),
-                    self.other_h.trim()
-                ));
-                ui.end_row();
-            });
 
             ui.add_space(10.0);
             if self.peer_known {
@@ -484,7 +497,10 @@ impl eframe::App for SettingsApp {
                 if ui.button("保存").clicked() {
                     match self.build_config() {
                         Ok(cfg) => match cfg.save(&Config::default_path()) {
-                            Ok(_) => self.status = format!("已保存到 {}", Config::default_path().display()),
+                            Ok(_) => {
+                                self.status =
+                                    format!("已保存到 {}", Config::default_path().display())
+                            }
                             Err(e) => self.status = format!("保存失败  {e}"),
                         },
                         Err(e) => self.status = format!("设置有误  {e}"),
@@ -638,9 +654,15 @@ fn install_cjk_font(ctx: &egui::Context) {
         return;
     };
     let mut fonts = egui::FontDefinitions::default();
-    fonts.font_data.insert("cjk".to_owned(), egui::FontData::from_owned(bytes));
+    fonts
+        .font_data
+        .insert("cjk".to_owned(), egui::FontData::from_owned(bytes));
     for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
-        fonts.families.entry(family).or_default().push("cjk".to_owned());
+        fonts
+            .families
+            .entry(family)
+            .or_default()
+            .push("cjk".to_owned());
     }
     ctx.set_fonts(fonts);
 }
