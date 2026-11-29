@@ -160,16 +160,16 @@ impl Config {
     /// Basic sanity checks.
     pub fn validate(&self) -> anyhow::Result<()> {
         if self.psk.len() < 8 {
-            anyhow::bail!("psk must be at least 8 characters");
+            anyhow::bail!("配对码至少要 8 个字符");
         }
         if self.machine(&self.name).is_none() {
-            anyhow::bail!("name '{}' is not present in [machines]", self.name);
+            anyhow::bail!("本机名称 {} 不在 machines 列表里", self.name);
         }
         // Every referenced neighbour must exist.
         for m in &self.machines {
             for n in [&m.left, &m.right, &m.top, &m.bottom].into_iter().flatten() {
                 if self.machine(n).is_none() {
-                    anyhow::bail!("machine '{}' references unknown neighbour '{}'", m.name, n);
+                    anyhow::bail!("电脑 {} 引用了不存在的相邻电脑 {}", m.name, n);
                 }
             }
         }

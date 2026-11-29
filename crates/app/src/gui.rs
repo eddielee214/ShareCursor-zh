@@ -210,13 +210,15 @@ pub fn run() -> anyhow::Result<()> {
                 width: 64,
                 height: 64,
             }))
-            .with_title("ShareCursor — Settings & Monitor Manager"),
+            .with_title("ShareCursor  设置和显示器排列"),
         ..Default::default()
     };
     eframe::run_native(
         "ShareCursor Settings",
         options,
         Box::new(|cc| {
+            // egui 自带字体没有中文 加载系统里的中文字体
+            install_cjk_font(&cc.egui_ctx);
             // Clean light theme with the ShareCursor blue accent.
             cc.egui_ctx.set_visuals(egui::Visuals::light());
             let mut style = (*cc.egui_ctx.style()).clone();
@@ -405,47 +407,47 @@ impl SettingsApp {
 impl eframe::App for SettingsApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         egui::CentralPanel::default().show(ctx, |ui| {
-            ui.heading("ShareCursor settings");
+            ui.heading("ShareCursor 设置");
             ui.add_space(6.0);
 
             egui::Grid::new("fields").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
-                ui.label("Pairing code");
+                ui.label("配对码");
                 ui.horizontal(|ui| {
                     ui.add(
                         egui::TextEdit::singleline(&mut self.psk)
                             .password(!self.show_psk)
                             .desired_width(220.0),
                     );
-                    let eye = if self.show_psk { "\u{1F441} hide" } else { "\u{1F441} view" };
+                    let eye = if self.show_psk { "\u{1F441} 隐藏" } else { "\u{1F441} 显示" };
                     if ui.button(eye).clicked() {
                         self.show_psk = !self.show_psk;
                     }
-                    if ui.button("\u{21BB} new").clicked() {
+                    if ui.button("\u{21BB} 重新生成").clicked() {
                         self.psk = generate_code();
                     }
                 });
                 ui.end_row();
-                ui.label("Port");
+                ui.label("端口");
                 ui.add(egui::TextEdit::singleline(&mut self.port).desired_width(100.0));
                 ui.end_row();
-                ui.label("This machine name");
+                ui.label("本机名称");
                 ui.text_edit_singleline(&mut self.this_name);
                 ui.end_row();
-                ui.label("Other machine name");
+                ui.label("对方电脑名称");
                 ui.text_edit_singleline(&mut self.other_name);
                 ui.end_row();
-                ui.label("Server host (client only)");
-                ui.add(egui::TextEdit::singleline(&mut self.server_host).hint_text("blank = auto-discover"));
+                ui.label("服务端地址  仅客户端填写");
+                ui.add(egui::TextEdit::singleline(&mut self.server_host).hint_text("留空则自动发现"));
                 ui.end_row();
                 // Resolutions are never typed by hand: this machine is detected
                 // live, and the other machine reports its size on connect (like
                 // Deskflow's DINF). Shown read-only so they can't drift.
-                ui.label("This screen");
-                ui.label(format!("{} × {}  · auto-detected", self.this_res.0, self.this_res.1));
+                ui.label("本机屏幕");
+                ui.label(format!("{} × {}  自动检测", self.this_res.0, self.this_res.1));
                 ui.end_row();
-                ui.label("Other screen");
+                ui.label("对方屏幕");
                 ui.label(format!(
-                    "{} × {}  · reported on connect",
+                    "{} × {}  连接后由对方上报",
                     self.other_w.trim(),
                     self.other_h.trim()
                 ));
@@ -454,11 +456,11 @@ impl eframe::App for SettingsApp {
 
             ui.add_space(10.0);
             if self.peer_known {
-                ui.label("Arrange the screens — drag the second monitor to where it sits:");
+                ui.label("排列屏幕  把第二块屏幕拖到它实际所在的位置");
                 self.arrangement(ui);
                 ui.label(
                     egui::RichText::new(
-                        "Changes apply live — no restart needed. Only set this on one machine; the other follows.",
+                        "修改立即生效 无需重启  只需在一台电脑上设置 另一台会自动同步",
                     )
                     .size(11.0)
                     .color(egui::Color32::from_gray(120)),
@@ -466,11 +468,11 @@ impl eframe::App for SettingsApp {
             } else {
                 ui.add_space(6.0);
                 ui.group(|ui| {
-                    ui.label("\u{1F517}  Connect the two machines first");
+                    ui.label("\u{1F517}  请先连接两台电脑");
                     ui.label(
                         egui::RichText::new(
-                            "Press Start on both machines (same pairing code). Once they've met, \
-                             the real screen sizes are known and the arrangement unlocks here.",
+                            "在两台电脑上都点开始 配对码要相同  连接成功后 \
+                             就能知道双方真实的屏幕尺寸 这里的屏幕排列也会解锁",
                         )
                         .size(12.0),
                     );
@@ -479,16 +481,16 @@ impl eframe::App for SettingsApp {
 
             ui.add_space(12.0);
             ui.horizontal(|ui| {
-                if ui.button("Save").clicked() {
+                if ui.button("保存").clicked() {
                     match self.build_config() {
                         Ok(cfg) => match cfg.save(&Config::default_path()) {
-                            Ok(_) => self.status = format!("Saved to {}", Config::default_path().display()),
-                            Err(e) => self.status = format!("Save failed: {e}"),
+                            Ok(_) => self.status = format!("已保存到 {}", Config::default_path().display()),
+                            Err(e) => self.status = format!("保存失败  {e}"),
                         },
-                        Err(e) => self.status = format!("Invalid: {e}"),
+                        Err(e) => self.status = format!("设置有误  {e}"),
                     }
                 }
-                if ui.button("Close").clicked() {
+                if ui.button("关闭").clicked() {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
             });
@@ -610,4 +612,35 @@ impl SettingsApp {
             egui::Color32::WHITE,
         );
     }
+}
+
+/// egui 自带字体不含中文 按顺序找第一个能读到的系统中文字体
+/// 作为 Proportional 和 Monospace 的后备字体
+fn install_cjk_font(ctx: &egui::Context) {
+    const CANDIDATES: &[&str] = &[
+        // macOS
+        "/System/Library/Fonts/PingFang.ttc",
+        "/System/Library/Fonts/Hiragino Sans GB.ttc",
+        "/System/Library/Fonts/STHeiti Medium.ttc",
+        "/System/Library/Fonts/STHeiti Light.ttc",
+        // Windows
+        "C:\\Windows\\Fonts\\msyh.ttc",
+        "C:\\Windows\\Fonts\\msyh.ttf",
+        "C:\\Windows\\Fonts\\Deng.ttf",
+        "C:\\Windows\\Fonts\\simhei.ttf",
+        "C:\\Windows\\Fonts\\simsun.ttc",
+        // Linux
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+    ];
+    let Some(bytes) = CANDIDATES.iter().find_map(|p| std::fs::read(p).ok()) else {
+        return;
+    };
+    let mut fonts = egui::FontDefinitions::default();
+    fonts.font_data.insert("cjk".to_owned(), egui::FontData::from_owned(bytes));
+    for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+        fonts.families.entry(family).or_default().push("cjk".to_owned());
+    }
+    ctx.set_fonts(fonts);
 }

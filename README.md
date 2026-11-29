@@ -1,98 +1,34 @@
-<div align="center">
+# ShareCursor 简体中文版
 
-<img src="https://raw.githubusercontent.com/phun333/ShareCursor/main/site/sharecursor-og.png" alt="ShareCursor — a low-latency, open-source software KVM for macOS and Windows" width="100%" />
+本仓库是 [phun333/ShareCursor](https://github.com/phun333/ShareCursor) 的简体中文汉化版 只翻译界面文字 功能和原版一致
 
-<h1>ShareCursor</h1>
+ShareCursor 是开源的低延迟软件 KVM  在局域网内让 macOS 和 Windows 共用一套键盘鼠标 并同步剪贴板和拖放文件 端到端加密 不经过云端
 
-**A low-latency, open-source software KVM.** Move one keyboard & mouse — plus the
-clipboard and files — between your **macOS** and **Windows** machines over the
-LAN, end-to-end encrypted, with the lowest input lag we can squeeze out.
+## 汉化范围
 
-[![Download](https://img.shields.io/badge/Download-2563eb?style=for-the-badge)](https://github.com/phun333/ShareCursor/releases)
-[![Docs](https://img.shields.io/badge/Docs-1d4ed8?style=for-the-badge)](https://docs.sharecursor.com)
-[![Website](https://img.shields.io/badge/Website-60a5fa?style=for-the-badge)](https://sharecursor.com/)
+- 菜单栏和系统托盘菜单
+- 设置和显示器排列窗口  自动加载系统中文字体 macOS 用冬青黑体或华文黑体 Windows 用微软雅黑
+- 设置校验的错误提示
+- Windows 安装程序
 
-![License](https://img.shields.io/badge/license-MIT_%2F_Apache--2.0-green)
-![Platforms](https://img.shields.io/badge/platforms-macOS_%7C_Windows-lightgrey)
-![Latency](https://img.shields.io/badge/transport-~6µs_one--way-blueviolet)
+界面文字不使用中文标点 用空格分隔  命令行参数和日志保持英文
 
-</div>
+## 下载
 
----
+到 [Releases](https://github.com/eddielee214/ShareCursor-zh/releases) 下载
 
-> **Development status:** ShareCursor is under active development and may not
-> work reliably on every macOS and Windows setup. If you try it, please
-> [report bugs](https://github.com/phun333/ShareCursor/issues/new?template=bug_report.yml),
-> [suggest improvements](https://github.com/phun333/ShareCursor/issues/new?template=feature_request.yml), or
-> [contribute a fix](./CONTRIBUTING.md).
+- macOS  `ShareCursor-zh-<版本>-arm64.dmg` 仅支持 Apple 芯片
+- Windows  `ShareCursor-zh-Setup-<版本>.exe` 64 位
 
-A free **alternative to Synergy, ShareMouse, Barrier and Input Leap**, the
-Mac-capable answer to **Mouse Without Borders**, and effectively **Universal
-Control for Windows**.
+安装包没有签名 第一次打开会有系统安全提示
 
-- **One keyboard & mouse** — push your cursor across the screen edge to control the other machine.
-- **Shared clipboard** — copy on one machine, paste on the other (text + images).
-- **Drag-and-drop files** — reliable, chunked transfer between machines.
-- **End-to-end encrypted** — X25519 + a shared passphrase + ChaCha20-Poly1305. LAN-only, no cloud, no accounts.
-- **Latency-first** — dedicated UDP input path, ~6 µs one-way transport overhead.
+- macOS 提示已损坏时 在终端运行 `xattr -cr /Applications/ShareCursor.app`  首次运行要在 系统设置 隐私与安全性 里给 辅助功能 和 输入监控 权限
+- Windows SmartScreen 拦截时点 更多信息 再点 仍要运行
 
-## Install
+## 使用
 
-**macOS (Homebrew)**
-```bash
-brew install --cask phun333/tap/sharecursor
-```
+两台电脑都打开 ShareCursor  点菜单里的 设置和显示器排列  两边填相同的配对码并保存  两台电脑都点 开始 连接成功后 把鼠标推到屏幕边缘就会切到另一台
 
-**Windows (Scoop)**
-```powershell
-scoop install https://github.com/phun333/ShareCursor/releases/latest/download/sharecursor.json
-```
+## 许可证
 
-Or grab the installer from the [**Releases**](https://github.com/phun333/ShareCursor/releases) page.
-
-> **Note:** builds are **unsigned** (no paid Apple/Microsoft certificate), so your OS
-> shows a one-time warning. Follow the
-> [installation docs](https://docs.sharecursor.com/installation) to review and
-> allow the app.
-
-## Try ShareCursor
-
-On **both** machines: open ShareCursor (menu-bar on macOS, system tray on
-Windows) → **Settings & Monitor Manager** → set the **same passphrase** and your
-screen layout → save. Then push your mouse into the shared screen edge to jump
-across; copy/paste and files sync automatically.
-
-**Full walkthrough in the [Quickstart](https://docs.sharecursor.com/quickstart).**
-
-## How it compares
-
-| Tool | License | Mouse/KB | Clipboard | Files |
-|------|---------|:--------:|:---------:|:-----:|
-| ShareMouse | Paid | Yes | Yes | Yes |
-| Synergy | Paid | Yes | Yes | Yes |
-| Deskflow | GPLv2 | Yes | Yes | Partial |
-| Input Leap | GPLv2 | Yes | Yes | Partial |
-| Barrier | Open (archived) | Yes | Yes | No |
-| Lan Mouse | Open | Yes | No | No |
-| **ShareCursor** | **MIT/Apache** | Yes | Yes | Yes |
-
-See the full [comparisons](https://docs.sharecursor.com/compare/overview).
-
-## Documentation
-
-Everything lives in the **[docs site](https://docs.sharecursor.com)** —
-install, usage, configuration, troubleshooting, architecture, wire protocol,
-security model, and contributor guides.
-
-Building from source? See the [development guide](https://docs.sharecursor.com/develop/development).
-The Mintlify source lives in [`mintlify/`](./mintlify/README.md).
-
-## Contributing
-
-PRs welcome! Read [CONTRIBUTING.md](./CONTRIBUTING.md) first — we use
-[Conventional Commits](https://www.conventionalcommits.org/), and a one-time
-`./scripts/setup-hooks.sh` installs git hooks that keep CI green.
-
-## License
-
-Dual-licensed under [**MIT**](./LICENSE-MIT) or [**Apache-2.0**](./LICENSE-APACHE) — your choice.
+与原项目相同 MIT 或 Apache-2.0  见 LICENSE-MIT 和 LICENSE-APACHE

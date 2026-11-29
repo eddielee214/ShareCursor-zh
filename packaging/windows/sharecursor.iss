@@ -1,4 +1,4 @@
-; Inno Setup script for ShareCursor — produces a one-click Windows installer.
+﻿; Inno Setup script for ShareCursor — produces a one-click Windows installer.
 ;
 ; Build (on Windows, after `cargo build --release --features tray,gui`):
 ;   iscc /DMyAppVersion=0.6.0 packaging\windows\sharecursor.iss
@@ -20,14 +20,14 @@ AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}support.html
-AppUpdatesURL=https://github.com/phun333/ShareCursor/releases
+AppUpdatesURL=https://github.com/eddielee214/ShareCursor-zh/releases
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 ; Install for the current user only → no admin prompt (nicer UX).
 PrivilegesRequired=lowest
 OutputDir=Output
-OutputBaseFilename=ShareCursor-Setup-{#MyAppVersion}
+OutputBaseFilename=ShareCursor-zh-Setup-{#MyAppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -37,21 +37,20 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 
 [Languages]
-Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional shortcuts:"
-Name: "startupicon"; Description: "Start ShareCursor automatically when I log in"; GroupDescription: "Startup:"; Flags: unchecked
+Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加快捷方式"
+Name: "startupicon"; Description: "登录时自动启动 ShareCursor"; GroupDescription: "开机启动"; Flags: unchecked
 
 [Files]
 Source: "..\..\target\release\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\..\README.md"; DestDir: "{app}"; Flags: ignoreversion isreadme
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
-Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
+Name: "{group}\卸载 {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 Name: "{userstartup}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: startupicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName} now"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "立即运行 {#MyAppName}"; Flags: nowait postinstall skipifsilent

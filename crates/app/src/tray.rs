@@ -38,10 +38,10 @@ pub fn run() -> anyhow::Result<()> {
     }));
 
     // Menu items — ids captured so we can match clicks.
-    let item_status = MenuItem::new("ShareCursor — idle", false, None);
-    let item_start = MenuItem::new("Start (find & connect the other PC)", true, None);
-    let item_settings = MenuItem::new("Settings & Monitor Manager…", true, None);
-    let item_quit = MenuItem::new("Quit ShareCursor", true, None);
+    let item_status = MenuItem::new("ShareCursor  空闲", false, None);
+    let item_start = MenuItem::new("开始  查找并连接另一台电脑", true, None);
+    let item_settings = MenuItem::new("设置和显示器排列", true, None);
+    let item_quit = MenuItem::new("退出 ShareCursor", true, None);
 
     let id_start = item_start.id().clone();
     let id_settings = item_settings.id().clone();
@@ -61,7 +61,7 @@ pub fn run() -> anyhow::Result<()> {
     // Start every login. Without a role, wait for a menu choice.
     // One button, one behaviour: auto-pair (role in the config only decides who
     // listens; control is symmetric either way). Starts immediately on launch.
-    item_status.set_text("ShareCursor — pairing…");
+    item_status.set_text("ShareCursor  正在配对");
     spawn_pair();
 
     // The tray icon must be created after the loop starts on macOS, so we build
@@ -76,7 +76,7 @@ pub fn run() -> anyhow::Result<()> {
             Event::NewEvents(tao::event::StartCause::Init) => {
                 let icon = brand_icon();
                 match TrayIconBuilder::new()
-                    .with_tooltip("ShareCursor — low-latency KVM")
+                    .with_tooltip("ShareCursor  低延迟键鼠共享")
                     .with_menu(Box::new(menu_holder.clone()))
                     .with_icon(icon)
                     .build()
@@ -92,7 +92,7 @@ pub fn run() -> anyhow::Result<()> {
                 if ev.id == id_quit {
                     *control_flow = ControlFlow::Exit;
                 } else if ev.id == id_start {
-                    item_status.set_text("ShareCursor — pairing…");
+                    item_status.set_text("ShareCursor  正在配对");
                     spawn_pair();
                 } else if ev.id == id_settings {
                     open_settings(&config_path);

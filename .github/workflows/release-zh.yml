@@ -1,0 +1,102 @@
+name: Release (简体中文)
+
+# 推 zh-v* 标签 出 macOS arm64 的 dmg 和 Windows 安装包 并发布 Release
+# 手动运行只编译 产物在 Actions 页面下载
+on:
+  push:
+    tags:
+      - "zh-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    name: macOS arm64 dmg
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: |
+          cargo build --release --features tray,gui
+          VERSION=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          APP=dist/ShareCursor.app
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp target/release/sharecursor "$APP/Contents/MacOS/"
+          cp packaging/macos/AppIcon.icns "$APP/Contents/Resources/"
+          cat > "$APP/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>ShareCursor</string>
+            <key>CFBundleDisplayName</key><string>ShareCursor</string>
+            <key>CFBundleIdentifier</key><string>com.sharecursor.app</string>
+            <key>CFBundleVersion</key><string>$VERSION</string>
+            <key>CFBundleShortVersionString</key><string>$VERSION</string>
+            <key>CFBundleExecutable</key><string>sharecursor</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+            <key>LSUIElement</key><true/>
+            <key>CFBundleIconFile</key><string>AppIcon</string>
+          </dict>
+          </plist>
+          PLIST
+          codesign --force --deep --sign - "$APP"
+          STAGING=$(mktemp -d)
+          cp -R "$APP" "$STAGING/"
+          ln -s /Applications "$STAGING/Applications"
+          hdiutil create -volname ShareCursor -srcfolder "$STAGING" -ov -format UDZO "dist/ShareCursor-zh-$VERSION-arm64.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64
+          path: dist/*.dmg
+
+  windows:
+    name: Windows x64 安装包
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release --features tray,gui
+      - name: Installer
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          choco install innosetup --no-progress -y
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" packaging\windows\sharecursor.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: packaging/windows/Output/*.exe
+
+  release:
+    name: 发布 Release
+    needs: [macos, windows]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/zh-v')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/macos-arm64/*.dmg
+            artifacts/windows-x64/*.exe
+          body: |
+            ShareCursor 简体中文版 基于原项目 phun333/ShareCursor
+
+            macOS 仅 Apple 芯片  打开 dmg 把 ShareCursor 拖进应用程序 首次运行要在系统设置里给 辅助功能 和 输入监控 权限
+            如果提示 已损坏 无法打开 在终端运行 xattr -cr /Applications/ShareCursor.app
+
+            Windows 运行 ShareCursor-zh-Setup 安装包 不需要管理员权限  SmartScreen 拦截时点 更多信息 再点 仍要运行
+
+            安装包未签名 两个系统第一次打开都会有安全提示 属于正常现象
